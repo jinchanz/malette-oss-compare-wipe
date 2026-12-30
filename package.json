@@ -23,7 +23,7 @@
       "default": "./dist/before-after-wipe.js"
     },
     "./math": {
-      "types": "./dist/before-after-wipe.d.ts",
+      "types": "./dist/math.d.ts",
       "import": "./src/math.js"
     },
     "./dist/*": "./dist/*"

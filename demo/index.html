@@ -113,14 +113,17 @@
         </div>
 
         <div class="video-card" id="video-card" hidden>
-          <div class="video-card-head">
-            <span id="video-meta">Sweep ready</span>
+          <div class="video-thumb-wrap" id="video-thumb-wrap" data-aspect="9:16">
+            <video id="sweep-preview-video" controls playsinline loop muted></video>
+          </div>
+          <div class="video-card-body">
+            <span class="video-card-title">Sweep Ready</span>
+            <span class="video-card-meta" id="video-meta">MP4 · 9:16</span>
             <div class="video-card-actions">
-              <button type="button" id="save-video-btn" class="pill-btn">Save Video</button>
+              <button type="button" id="save-video-btn" class="pill-btn primary-btn">Save Video</button>
               <button type="button" id="dismiss-video-btn" class="pill-btn">Dismiss</button>
             </div>
           </div>
-          <video id="sweep-preview-video" controls playsinline loop muted></video>
         </div>
 
         <div class="control-block embed-block">

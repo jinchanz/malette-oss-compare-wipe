@@ -20,6 +20,7 @@ const afterUpload = document.getElementById('upload-after');
 const exportPngBtn = document.getElementById('export-png-btn');
 const recordVideoBtn = document.getElementById('record-video-btn');
 const videoCard = document.getElementById('video-card');
+const videoThumbWrap = document.getElementById('video-thumb-wrap');
 const videoMeta = document.getElementById('video-meta');
 const previewVideo = document.getElementById('sweep-preview-video');
 const saveVideoBtn = document.getElementById('save-video-btn');
@@ -61,6 +62,7 @@ function clearVideoPreview() {
   if (readyVideoUrl) {
     previewVideo.pause();
     previewVideo.removeAttribute('src');
+    previewVideo.removeAttribute('poster');
     previewVideo.load();
     URL.revokeObjectURL(readyVideoUrl);
     readyVideoUrl = '';
@@ -265,10 +267,19 @@ recordVideoBtn.addEventListener('click', async () => {
     });
     readyVideoExt = result.extension;
     readyVideoUrl = URL.createObjectURL(result.blob);
+    videoThumbWrap.dataset.aspect = activeAspect;
+    if (result.posterDataUrl) previewVideo.poster = result.posterDataUrl;
     previewVideo.src = readyVideoUrl;
-    previewVideo.play().catch(() => {});
+    await new Promise((resolve) => {
+      const done = () => resolve();
+      if (previewVideo.readyState >= 2) return done();
+      previewVideo.addEventListener('loadeddata', done, { once: true });
+      previewVideo.addEventListener('error', done, { once: true });
+      setTimeout(done, 1200);
+    });
     videoMeta.textContent = `${result.extension.toUpperCase()} · ${activeAspect} · ${result.width}×${result.height} · ${Math.round(result.blob.size / 1024)} KB`;
     videoCard.hidden = false;
+    previewVideo.play().catch(() => {});
     setNote(`3s sweep video ready (${result.mimeType}).`);
   } catch (err) {
     setNote(err instanceof Error ? err.message : 'Sweep video export unavailable in this browser.');

@@ -42,6 +42,9 @@ export function clamp01(value) {
 }
 
 export function clampPosition(value, fallback = DEFAULT_POSITION) {
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) {
+    return clamp(fallback, 0, 100);
+  }
   const num = Number(value);
   if (!Number.isFinite(num)) return clamp(fallback, 0, 100);
   const clamped = num < 0 ? 0 : num > 100 ? 100 : num;

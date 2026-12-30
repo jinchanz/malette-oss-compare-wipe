@@ -108,6 +108,20 @@ async function runLayoutAndA11yChecks(page, label, isDesktop) {
     const posInput = document.querySelector('#pos-input');
     const posOut = document.querySelector('#pos-out')?.textContent?.trim();
     const viewerPos = Math.round(document.querySelector('#viewer')?.position ?? -1);
+    const viewerEl = document.querySelector('#viewer');
+    const sr = viewerEl?.shadowRoot;
+    const badgeInBeforePane = Boolean(sr?.querySelector('.before-pane .badge-before'));
+    const badgeInAfterPane = Boolean(sr?.querySelector('.after-pane .badge-after'));
+
+    const pressedAspect = document.querySelector('#aspect-buttons button[aria-pressed="true"]');
+    const idleAspect = document.querySelector('#aspect-buttons button[aria-pressed="false"]');
+    const pressedBg = pressedAspect ? parseRgb(getComputedStyle(pressedAspect).backgroundColor) : null;
+    const idleBg = idleAspect ? parseRgb(getComputedStyle(idleAspect).backgroundColor) : null;
+    const pressedStateContrast = pressedBg && idleBg ? contrast(pressedBg, idleBg) : 99;
+    const pressedBorder = pressedAspect ? parseRgb(getComputedStyle(pressedAspect).borderColor) : null;
+    const pressedBorderContrast = pressedBorder && idleBg ? contrast(pressedBorder, idleBg) : 99;
+
+    const embedRect = document.querySelector('.embed-block')?.getBoundingClientRect();
 
     return {
       overflow,
@@ -116,12 +130,17 @@ async function runLayoutAndA11yChecks(page, label, isDesktop) {
       headerHeight: hRect ? hRect.height : 0,
       viewerTop: viewerRect ? viewerRect.top : 9999,
       viewerBottom: viewerRect ? viewerRect.bottom : 9999,
+      viewerWidth: viewerRect ? viewerRect.width : 0,
       exportBottom: exportRect ? exportRect.bottom : 9999,
+      embedTop: embedRect ? embedRect.top : 9999,
       footerBottom: footerRect ? footerRect.bottom : 9999,
       viewportHeight: window.innerHeight,
       bannedTags: document.querySelectorAll('select, details').length,
       smallButtons,
       lowContrast,
+      badgeInBeforePane,
+      badgeInAfterPane,
+      pressedStateContrast: Math.max(pressedStateContrast, pressedBorderContrast),
       sliderSyncOk: posInput && posOut === `${posInput.value}%` && Number(posInput.value) === viewerPos,
     };
   });
@@ -131,10 +150,17 @@ async function runLayoutAndA11yChecks(page, label, isDesktop) {
   assert.equal(result.headerOpaque, true, `${label}: header must be opaque`);
   assert.ok(result.headerHeight <= 60, `${label}: header <= 60px, got ${result.headerHeight}`);
   assert.ok(result.viewerTop < result.viewportHeight * 0.55, `${label}: stage must appear above the fold`);
+  assert.equal(result.badgeInBeforePane, true, `${label}: before-label must be clipped inside .before-pane`);
+  assert.equal(result.badgeInAfterPane, true, `${label}: after-label must be clipped inside .after-pane`);
+  if (label.endsWith('light')) {
+    assert.ok(result.pressedStateContrast >= 3.0, `${label}: light active pill contrast >=3:1, got ${result.pressedStateContrast.toFixed(2)}`);
+  }
   if (isDesktop) {
     assert.ok(result.footerBottom <= result.viewportHeight + 1, `${label}: footer must fit <=900px, got ${result.footerBottom}`);
   } else {
+    assert.ok(result.viewerWidth >= 220, `${label}: mobile 4:5 stage must stay >=220px wide, got ${result.viewerWidth}`);
     assert.ok(result.exportBottom <= result.viewportHeight + 1, `${label}: primary export CTA must fit <=844px, got ${result.exportBottom}`);
+    assert.ok(result.embedTop >= result.viewportHeight - 1, `${label}: HTML Embed must sit cleanly below 844px fold, got ${result.embedTop}`);
   }
   assert.equal(result.sliderSyncOk, true, `${label}: slider thumb/readout/component must stay synced`);
   assert.equal(result.bannedTags, 0, `${label}: zero <select>/<details> allowed`);
@@ -387,15 +413,20 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
       const video = document.querySelector('#sweep-preview-video');
       const meta = document.querySelector('#video-meta')?.textContent || '';
       const note = document.querySelector('#export-note')?.textContent || '';
+      const sceneRowBottom = document.querySelector('#scene-buttons')?.getBoundingClientRect().bottom ?? 9999;
       return {
         src: video.src,
+        poster: video.getAttribute('poster') || '',
         videoWidth: video.videoWidth,
         videoHeight: video.videoHeight,
         duration: video.duration,
+        sceneRowBottom,
         meta,
         note,
       };
     });
+    assert.ok(videoInfo.poster.startsWith('data:image/jpeg;base64,'), 'Recorded video must attach non-black frame-0 poster');
+    assert.ok(videoInfo.sceneRowBottom <= 900, `Desktop 9:16 video playback must keep scene pills above 900px fold, got ${videoInfo.sceneRowBottom}`);
     assert.ok(videoInfo.videoWidth % 2 === 0 && videoInfo.videoHeight % 2 === 0, 'Video encoder dimensions must be even');
     assert.ok(videoInfo.videoHeight > videoInfo.videoWidth, `9:16 video must be portrait (${videoInfo.videoWidth}x${videoInfo.videoHeight})`);
     assert.ok(videoInfo.duration >= 1.5, `Expected recorded sweep duration >=1.5s, got ${videoInfo.duration}`);
@@ -405,18 +436,41 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
     }
     await page.click('#dismiss-video-btn');
 
-    // Check disconnectedCallback cleanup & reconnect
+    // Check disconnectedCallback cleanup while peeking AND while recording sweep video (must abort cleanly with 0 unhandled rejections)
     const reattach = await page.evaluate(async () => {
+      const unhandled = [];
+      const onRej = (e) => unhandled.push(String(e.reason));
+      window.addEventListener('unhandledrejection', onRej);
+
       const el = document.querySelector('#viewer');
       const parent = el.parentElement;
+      el.setPeeking(true, 'api');
+      const exportPromise = el.exportSweepVideo({ aspect: '9:16', durationMs: 3000, fps: 30, maxSide: 640 });
+      await new Promise((r) => setTimeout(r, 120));
       el.remove();
+
+      let abortCode = '';
+      try {
+        await exportPromise;
+      } catch (err) {
+        abortCode = err?.code || '';
+      }
+      await new Promise((r) => setTimeout(r, 80));
+      window.removeEventListener('unhandledrejection', onRej);
+
       const detached = el.getState();
+      const detachedPeekAttr = el.shadowRoot.querySelector('.stage').dataset.peeking;
       parent.append(el);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      return { detached, attached: el.getState() };
+      const handleOpacity = Number(getComputedStyle(el.shadowRoot.querySelector('.handle-wrap')).opacity);
+      return { abortCode, unhandled, detached, detachedPeekAttr, handleOpacity, attached: el.getState() };
     });
+    assert.equal(reattach.abortCode, 'EXPORT_ABORTED', 'disconnect during recording must reject with EXPORT_ABORTED');
+    assert.deepEqual(reattach.unhandled, [], `disconnect abort must trigger 0 unhandled rejections, got ${reattach.unhandled.join('; ')}`);
     assert.equal(reattach.detached.exportingVideo, false);
     assert.equal(reattach.detached.rafActive, false);
+    assert.equal(reattach.detachedPeekAttr, 'false', 'disconnect while peeking must clear data-peeking');
+    assert.ok(reattach.handleOpacity > 0.9, `handle must be visible after reconnect, got opacity=${reattach.handleOpacity}`);
     assert.equal(reattach.attached.hasBeforeImage, true);
 
     // Standalone minified dist bundle mount check
@@ -445,6 +499,7 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
 
   if (CAPTURE_DIR && viewport.width < 500 && colorScheme === 'dark') {
     await page.click('#aspect-buttons button[data-aspect="9:16"]');
+    await page.evaluate(() => document.querySelector('#viewer').setPosition(50, { silent: true }));
     await page.click('#record-video-btn');
     await page.waitForFunction(
       () => {

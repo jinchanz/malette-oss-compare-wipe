@@ -156,9 +156,17 @@ const bundlePath = path.join(DIST, 'before-after-wipe.js');
 const minPath = path.join(DIST, 'before-after-wipe.min.js');
 const dtsPath = path.join(DIST, 'before-after-wipe.d.ts');
 
+const dtsSrc = fs.readFileSync(path.join(SRC, 'index.d.ts'), 'utf8');
+const mathDtsPath = path.join(DIST, 'math.d.ts');
+const mathDts = dtsSrc
+  .replace(/\nexport declare class BeforeAfterWipeError[\s\S]*?\n\}\n/, '\n')
+  .replace(/\nexport declare class BeforeAfterWipeElement[\s\S]*$/, '\n')
+  .trimEnd() + '\n';
+
 fs.writeFileSync(bundlePath, bundled);
 fs.writeFileSync(minPath, minified);
 fs.copyFileSync(path.join(SRC, 'index.d.ts'), dtsPath);
+fs.writeFileSync(mathDtsPath, mathDts);
 
 execFileSync(process.execPath, ['--check', bundlePath], { stdio: 'inherit' });
 execFileSync(process.execPath, ['--check', minPath], { stdio: 'inherit' });

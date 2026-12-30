@@ -43,6 +43,9 @@ export function clamp01(value) {
 }
 
 export function clampPosition(value, fallback = DEFAULT_POSITION) {
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) {
+    return clamp(fallback, 0, 100);
+  }
   const num = Number(value);
   if (!Number.isFinite(num)) return clamp(fallback, 0, 100);
   const clamped = num < 0 ? 0 : num > 100 ? 100 : num;
@@ -343,6 +346,8 @@ const STYLES = `
   overflow: hidden;
   border-radius: var(--_radius);
   background: var(--_bg);
+  isolation: isolate;
+  transform: translateZ(0);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -352,6 +357,25 @@ const STYLES = `
 
 .stage[data-interactive="false"] {
   touch-action: auto;
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.after-pane {
+  z-index: 1;
+  clip-path: inset(0 0 0 var(--wipe-pos));
+  will-change: clip-path;
+}
+
+.before-pane {
+  z-index: 2;
+  clip-path: inset(0 calc(100% - var(--wipe-pos)) 0 0);
+  will-change: clip-path;
 }
 
 .layer {
@@ -367,12 +391,8 @@ const STYLES = `
   display: block;
 }
 
-.before-img {
-  clip-path: inset(0 calc(100% - var(--wipe-pos)) 0 0);
-  will-change: clip-path;
-}
-
-.stage[data-peeking="true"] .before-img,
+.stage[data-peeking="true"] .before-pane,
+.stage[data-peeking="true"] .after-pane,
 .stage[data-peeking="true"] .divider,
 .stage[data-peeking="true"] .handle-wrap {
   transition: clip-path 120ms ease-out, left 120ms ease-out, opacity 120ms ease-out;
@@ -380,13 +400,13 @@ const STYLES = `
 
 .badge {
   position: absolute;
-  top: 12px;
+  top: 10px;
   z-index: 3;
-  padding: 5px 11px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: var(--_badge-bg);
   color: var(--_badge-fg);
-  font: 600 12px/1.15 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 600 11px/1.15 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: 0.02em;
   pointer-events: none;
   backdrop-filter: blur(8px);
@@ -396,11 +416,11 @@ const STYLES = `
 }
 
 .badge-before {
-  left: 12px;
+  left: 10px;
 }
 
 .badge-after {
-  right: 12px;
+  right: 10px;
 }
 
 .badge[hidden] {
@@ -419,6 +439,7 @@ const STYLES = `
   pointer-events: none;
   z-index: 4;
   will-change: left;
+  transition: opacity 100ms ease;
 }
 
 .handle-wrap {
@@ -496,9 +517,11 @@ const STYLES = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage[data-peeking="true"] .before-img,
+  .stage[data-peeking="true"] .before-pane,
+  .stage[data-peeking="true"] .after-pane,
   .stage[data-peeking="true"] .divider,
   .stage[data-peeking="true"] .handle-wrap,
+  .divider,
   .badge,
   .handle-disc,
   .peek-pill {
@@ -598,6 +621,7 @@ export class BeforeAfterWipeElement extends BaseElement {
   #afterImg = null;
   #beforeBadge = null;
   #afterBadge = null;
+  #divider = null;
   #handle = null;
   #peekPill = null;
 
@@ -617,11 +641,25 @@ export class BeforeAfterWipeElement extends BaseElement {
     stage.className = 'stage';
     stage.setAttribute('part', 'stage');
 
+    const afterPane = document.createElement('div');
+    afterPane.className = 'pane after-pane';
+    afterPane.setAttribute('part', 'after-pane');
+
     const afterImg = document.createElement('img');
     afterImg.className = 'layer after-img';
     afterImg.setAttribute('part', 'after-image');
     afterImg.decoding = 'async';
     afterImg.draggable = false;
+
+    const afterBadge = document.createElement('span');
+    afterBadge.className = 'badge badge-after';
+    afterBadge.setAttribute('part', 'after-label');
+    afterBadge.setAttribute('aria-hidden', 'true');
+    afterPane.append(afterImg, afterBadge);
+
+    const beforePane = document.createElement('div');
+    beforePane.className = 'pane before-pane';
+    beforePane.setAttribute('part', 'before-pane');
 
     const beforeImg = document.createElement('img');
     beforeImg.className = 'layer before-img';
@@ -633,11 +671,7 @@ export class BeforeAfterWipeElement extends BaseElement {
     beforeBadge.className = 'badge badge-before';
     beforeBadge.setAttribute('part', 'before-label');
     beforeBadge.setAttribute('aria-hidden', 'true');
-
-    const afterBadge = document.createElement('span');
-    afterBadge.className = 'badge badge-after';
-    afterBadge.setAttribute('part', 'after-label');
-    afterBadge.setAttribute('aria-hidden', 'true');
+    beforePane.append(beforeImg, beforeBadge);
 
     const divider = document.createElement('div');
     divider.className = 'divider';
@@ -664,7 +698,7 @@ export class BeforeAfterWipeElement extends BaseElement {
     peekPill.setAttribute('part', 'peek-label');
     peekPill.setAttribute('aria-hidden', 'true');
 
-    stage.append(afterImg, beforeImg, beforeBadge, afterBadge, divider, handle, peekPill);
+    stage.append(afterPane, beforePane, divider, handle, peekPill);
     root.append(style, stage);
 
     this.#stage = stage;
@@ -672,6 +706,7 @@ export class BeforeAfterWipeElement extends BaseElement {
     this.#afterImg = afterImg;
     this.#beforeBadge = beforeBadge;
     this.#afterBadge = afterBadge;
+    this.#divider = divider;
     this.#handle = handle;
     this.#peekPill = peekPill;
 
@@ -839,6 +874,8 @@ export class BeforeAfterWipeElement extends BaseElement {
     this.#dragging = false;
     this.#spacePeeking = false;
     this.#peeking = false;
+    this.#setStageDragging(false);
+    if (this.#stage) this.#stage.dataset.peeking = 'false';
 
     for (const job of Array.from(this.#activeExports)) {
       job.abort();
@@ -1045,51 +1082,55 @@ export class BeforeAfterWipeElement extends BaseElement {
     drawSide(beforeImg, 0, cutX);
     drawSide(afterImg, cutX, width - cutX);
 
-    const scaleUnit = Math.max(0.75, Math.min(width, height) / 720);
-    const lineW = Math.max(2, Math.round(3 * scaleUnit));
+    const minDim = Math.min(width, height);
+    const scaleUnit = Math.max(0.75, minDim / 720);
+    const lineW = Math.max(2, Math.round(3.5 * scaleUnit));
 
-    ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-    ctx.fillRect(cutX - lineW / 2 - 1, 0, lineW + 2, height);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cutX - lineW / 2, 0, lineW, height);
-    ctx.restore();
+    if (pos > 0.5 && pos < 99.5) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.fillRect(cutX - lineW / 2 - 1, 0, lineW + 2, height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cutX - lineW / 2, 0, lineW, height);
+      ctx.restore();
+    }
 
-    if (withHandle) {
+    if (withHandle && pos > 1.5 && pos < 98.5) {
       const cy = height * 0.5;
-      const r = Math.round(22 * scaleUnit);
+      const r = Math.round(Math.max(18, Math.min(34, minDim * 0.044)));
+      const clampedCx = clamp(cutX, r + 2, width - r - 2);
       ctx.save();
       ctx.shadowBlur = Math.round(14 * scaleUnit);
       ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(cutX, cy, r, 0, Math.PI * 2);
+      ctx.arc(clampedCx, cy, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       ctx.save();
       ctx.strokeStyle = '#111318';
-      ctx.lineWidth = Math.max(2, 2.6 * scaleUnit);
+      ctx.lineWidth = Math.max(2, r * 0.115);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      const gap = 4.2 * scaleUnit;
-      const arm = 5.4 * scaleUnit;
+      const gap = r * 0.2;
+      const arm = r * 0.25;
       ctx.beginPath();
-      ctx.moveTo(cutX - gap, cy - arm);
-      ctx.lineTo(cutX - gap - arm * 0.9, cy);
-      ctx.lineTo(cutX - gap, cy + arm);
-      ctx.moveTo(cutX + gap, cy - arm);
-      ctx.lineTo(cutX + gap + arm * 0.9, cy);
-      ctx.lineTo(cutX + gap, cy + arm);
+      ctx.moveTo(clampedCx - gap, cy - arm);
+      ctx.lineTo(clampedCx - gap - arm * 0.85, cy);
+      ctx.lineTo(clampedCx - gap, cy + arm);
+      ctx.moveTo(clampedCx + gap, cy - arm);
+      ctx.lineTo(clampedCx + gap + arm * 0.85, cy);
+      ctx.lineTo(clampedCx + gap, cy + arm);
       ctx.stroke();
       ctx.restore();
     }
 
     if (withLabels) {
-      const fontSize = Math.round(Math.max(14, 18 * scaleUnit));
-      const padX = Math.round(14 * scaleUnit);
+      const fontSize = Math.round(Math.max(16, Math.min(38, minDim * 0.042)));
+      const padX = Math.round(fontSize * 0.72);
       const pillH = Math.round(fontSize * 1.9);
-      const margin = Math.round((height >= width * 1.5 ? 44 : 24) * scaleUnit);
+      const margin = Math.round(Math.max(16, minDim * 0.036));
       ctx.save();
       ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
       ctx.textBaseline = 'middle';
@@ -1103,7 +1144,7 @@ export class BeforeAfterWipeElement extends BaseElement {
         if (side === 'before' && x + pillW + 8 > cutX) return;
         if (side === 'after' && x - 8 < cutX) return;
 
-        ctx.fillStyle = 'rgba(10, 12, 18, 0.78)';
+        ctx.fillStyle = 'rgba(10, 12, 18, 0.82)';
         ctx.beginPath();
         drawRoundedPill(ctx, x, margin, pillW, pillH, pillH / 2);
         ctx.fill();
@@ -1218,24 +1259,35 @@ export class BeforeAfterWipeElement extends BaseElement {
     let stream = null;
     let recorder = null;
     let timer = 0;
-    let aborted = false;
+    let settled = false;
     let abortReject = null;
+    let loopReject = null;
+
+    const failJob = (err) => {
+      if (settled) return;
+      settled = true;
+      if (timer) {
+        clearInterval(timer);
+        timer = 0;
+      }
+      try {
+        if (recorder && recorder.state !== 'inactive') recorder.stop();
+      } catch {}
+      if (stream) {
+        for (const track of stream.getTracks()) track.stop();
+      }
+      loopReject?.(err);
+      abortReject?.(err);
+    };
 
     const job = {
       abort: () => {
-        if (aborted) return;
-        aborted = true;
-        if (timer) {
-          clearInterval(timer);
-          timer = 0;
-        }
-        try {
-          if (recorder && recorder.state !== 'inactive') recorder.stop();
-        } catch {}
-        if (stream) {
-          for (const track of stream.getTracks()) track.stop();
-        }
-        abortReject?.(new BeforeAfterWipeError('Sweep video export aborted because element disconnected.', 'EXPORT_ABORTED'));
+        failJob(
+          new BeforeAfterWipeError(
+            'Sweep video export aborted because element disconnected.',
+            'EXPORT_ABORTED',
+          ),
+        );
       },
     };
     this.#activeExports.add(job);
@@ -1256,6 +1308,11 @@ export class BeforeAfterWipeElement extends BaseElement {
       };
 
       const startPos = renderAt(0);
+      let posterDataUrl = '';
+      try {
+        posterDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      } catch {}
+
       stream = canvas.captureStream(fps);
       recorder = createMediaRecorderWithFallback(stream, chosenMime);
       const resolvedMime = recorder.mimeType || chosenMime;
@@ -1271,15 +1328,16 @@ export class BeforeAfterWipeElement extends BaseElement {
       const recordedPromise = new Promise((resolve, reject) => {
         abortReject = reject;
         recorder.onerror = (ev) => {
-          reject(new BeforeAfterWipeError('MediaRecorder failed during sweep capture.', 'EXPORT_FAILED', ev?.error));
+          failJob(new BeforeAfterWipeError('MediaRecorder failed during sweep capture.', 'EXPORT_FAILED', ev?.error));
         };
         recorder.onstop = () => {
-          if (aborted) return;
+          if (settled) return;
           const blob = new Blob(chunks, { type: mimeInfo.containerMime });
           if (blob.size > 0) resolve(blob);
           else reject(new BeforeAfterWipeError('Recorded sweep video blob was empty.', 'EXPORT_FAILED'));
         };
       });
+      recordedPromise.catch(() => {});
 
       options.onProgress?.(0, { frame: 0, totalFrames, position: startPos });
       recorder.start(100);
@@ -1288,8 +1346,9 @@ export class BeforeAfterWipeElement extends BaseElement {
       let frame = 0;
 
       await new Promise((resolve, reject) => {
+        loopReject = reject;
         timer = window.setInterval(() => {
-          if (aborted) {
+          if (settled) {
             clearInterval(timer);
             timer = 0;
             reject(new BeforeAfterWipeError('Sweep video export aborted.', 'EXPORT_ABORTED'));
@@ -1308,17 +1367,13 @@ export class BeforeAfterWipeElement extends BaseElement {
               resolve();
             }
           } catch (err) {
-            clearInterval(timer);
-            timer = 0;
-            try {
-              if (recorder && recorder.state !== 'inactive') recorder.stop();
-            } catch {}
-            reject(new BeforeAfterWipeError('Failed rendering sweep video frame.', 'EXPORT_FAILED', err));
+            failJob(new BeforeAfterWipeError('Failed rendering sweep video frame.', 'EXPORT_FAILED', err));
           }
         }, frameIntervalMs);
       });
 
       const blob = await recordedPromise;
+      settled = true;
       return {
         blob,
         mimeType: mimeInfo.mimeType,
@@ -1328,6 +1383,7 @@ export class BeforeAfterWipeElement extends BaseElement {
         height: dims.height,
         durationMs,
         fps,
+        posterDataUrl,
       };
     } finally {
       this.#activeExports.delete(job);
@@ -1490,6 +1546,9 @@ export class BeforeAfterWipeElement extends BaseElement {
   #applyVisualPosition(pos) {
     if (!this.#stage) return;
     this.#stage.style.setProperty('--wipe-pos', `${pos}%`);
+    if (this.#divider) {
+      this.#divider.style.opacity = pos <= 0.5 || pos >= 99.5 ? '0' : '1';
+    }
     if (this.#beforeBadge) {
       this.#beforeBadge.hidden = !this.#beforeLabel;
       this.#beforeBadge.style.opacity = pos < 16 ? '0' : '1';

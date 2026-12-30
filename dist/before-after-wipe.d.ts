@@ -1,5 +1,5 @@
-export type WipeAspectPreset = 'auto' | '16:10' | '16:9' | '4:5' | '9:16' | '1:1' | `${number}:${number}`;
 export type WipeFormatPreset = 'landscape' | 'widescreen' | 'portrait' | 'vertical' | 'square';
+export type WipeAspectPreset = 'auto' | '16:10' | '16:9' | '4:5' | '9:16' | '1:1' | WipeFormatPreset | (string & {});
 export type WipeImageFormatShorthand = 'png' | 'jpeg' | 'jpg' | 'webp';
 export type WipeChangeSource = 'drag' | 'keyboard' | 'api' | 'attribute' | 'swap';
 export type PeekChangeSource = 'hold' | 'keyboard' | 'api';
@@ -145,6 +145,7 @@ export interface ExportSweepVideoResult extends VideoMimeInfo {
   height: number;
   durationMs: number;
   fps: number;
+  posterDataUrl: string;
 }
 
 export declare const DEFAULT_POSITION: 50;
@@ -194,7 +195,7 @@ export declare class BeforeAfterWipeElement extends HTMLElement {
   setPeeking(active: boolean, source?: PeekChangeSource): void;
   swap(options?: { swapLabels?: boolean }): void;
   getState(): BeforeAfterWipeState;
-  renderFrameToCanvas(ctx: CanvasRenderingContext2D, options?: RenderFrameOptions): void;
+  renderFrameToCanvas(ctx: CanvasRenderingContext2D, options: RenderFrameOptions): void;
   exportSplitBlob(options?: ExportSplitBlobOptions): Promise<Blob>;
   exportSweepVideo(options?: ExportSweepVideoOptions): Promise<ExportSweepVideoResult>;
 }

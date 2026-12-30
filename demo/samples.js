@@ -151,10 +151,10 @@ function paintStudioRelightPair() {
     c.fill();
     c.restore();
 
-    // Tall travertine cylinder pedestal (left)
-    const cylX = 278;
-    const cylW = 148;
-    const cylTop = 438;
+    // Sculptural travertine cylinder pedestal centered LEFT of focal hero (flanks mid split)
+    const cylX = 196;
+    const cylW = 136;
+    const cylTop = 488;
     const cylBot = 908;
     const cylGrad = c.createLinearGradient(cylX, 0, cylX + cylW, 0);
     if (lit) {
@@ -190,13 +190,13 @@ function paintStudioRelightPair() {
     c.ellipse(cylX + cylW / 2, cylTop, cylW / 2, 22, 0, 0, Math.PI * 2);
     c.fill();
 
-    // Large matte ceramic sphere resting on the pedestal
-    const spX = 352;
-    const spY = 342;
-    const spR = 92;
+    // Large matte ceramic sphere straddling top-center axis (directly across x = 50%)
+    const spX = 480;
+    const spY = 368;
+    const spR = 112;
     const spGrad = c.createRadialGradient(
-      lit ? spX + 42 : spX - 18,
-      lit ? spY - 38 : spY - 26,
+      lit ? spX + 48 : spX - 18,
+      lit ? spY - 42 : spY - 26,
       lit ? 8 : 20,
       spX,
       spY,
@@ -218,17 +218,17 @@ function paintStudioRelightPair() {
     c.arc(spX, spY, spR, 0, Math.PI * 2);
     c.fill();
 
-    // Sculptural stepped monolith / terracotta vase center-right
+    // Hero terracotta vase centered directly across x = 50% (480px) so split bisects same object
     c.save();
     c.beginPath();
-    c.moveTo(466, 916);
-    c.bezierCurveTo(446, 780, 464, 650, 502, 576);
-    c.lineTo(506, 518);
-    c.lineTo(598, 518);
-    c.lineTo(602, 576);
-    c.bezierCurveTo(640, 650, 658, 780, 638, 916);
+    c.moveTo(382, 916);
+    c.bezierCurveTo(356, 772, 378, 636, 422, 558);
+    c.lineTo(426, 492);
+    c.lineTo(534, 492);
+    c.lineTo(538, 558);
+    c.bezierCurveTo(582, 636, 604, 772, 578, 916);
     c.closePath();
-    const vaseGrad = c.createLinearGradient(452, 0, 652, 0);
+    const vaseGrad = c.createLinearGradient(362, 0, 598, 0);
     if (lit) {
       vaseGrad.addColorStop(0, '#2a1612');
       vaseGrad.addColorStop(0.24, '#5a2d1f');
@@ -247,14 +247,14 @@ function paintStudioRelightPair() {
     // Vase rim opening
     c.fillStyle = lit ? '#22120e' : '#4a4a4e';
     c.beginPath();
-    c.ellipse(552, 518, 46, 11, 0, 0, Math.PI * 2);
+    c.ellipse(480, 492, 54, 13, 0, 0, Math.PI * 2);
     c.fill();
     c.strokeStyle = lit ? 'rgba(255, 224, 178, 0.72)' : 'rgba(210, 214, 220, 0.25)';
     c.lineWidth = 2.5;
     c.stroke();
 
-    // Brushed brass reflective accent orb (foreground right)
-    const orbX = 684;
+    // Brushed brass reflective accent orb (right foreground balancing pedestal)
+    const orbX = 682;
     const orbY = 858;
     const orbR = 62;
     const orbGrad = c.createRadialGradient(

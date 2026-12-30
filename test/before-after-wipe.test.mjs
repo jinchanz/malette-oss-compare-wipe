@@ -36,6 +36,9 @@ test('clamp, clamp01, clampPosition, and aspect resolution handle edge inputs de
   assert.equal(clampPosition(-12), 0);
   assert.equal(clampPosition(145), 100);
   assert.equal(clampPosition('bad', 37), 37);
+  assert.equal(clampPosition(null, 50), 50);
+  assert.equal(clampPosition('', 37), 37);
+  assert.equal(clampPosition('   ', 42), 42);
   assert.equal(clampPosition(33.337), 33.34);
   assert.equal(DEFAULT_POSITION, 50);
 
