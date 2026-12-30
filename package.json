@@ -1,0 +1,62 @@
+{
+  "name": "before-after-wipe",
+  "version": "0.1.0",
+  "description": "Zero-dependency MIT <before-after-wipe> Web Component for 60fps zero-reflow before/after image comparison, hold-to-peek, offscreen high-res split PNG export, and 60fps MP4/WebM sweep video synthesis — Airplane Mode offline with no cloud upload (<15 KB gzip).",
+  "license": "MIT",
+  "author": "Malette",
+  "homepage": "https://malette.app/compare/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jinchanz/malette-oss-compare-wipe.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jinchanz/malette-oss-compare-wipe/issues"
+  },
+  "type": "module",
+  "main": "./dist/before-after-wipe.js",
+  "module": "./dist/before-after-wipe.js",
+  "types": "./dist/before-after-wipe.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/before-after-wipe.d.ts",
+      "import": "./src/index.js",
+      "default": "./dist/before-after-wipe.js"
+    },
+    "./math": {
+      "types": "./dist/before-after-wipe.d.ts",
+      "import": "./src/math.js"
+    },
+    "./dist/*": "./dist/*"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.playwright.mjs",
+    "demo": "node scripts/serve-demo.mjs"
+  },
+  "keywords": [
+    "before-after",
+    "image-comparison",
+    "comparison-slider",
+    "web-components",
+    "custom-element",
+    "canvas",
+    "mediarecorder",
+    "video-export",
+    "png-export",
+    "zero-reflow",
+    "wcag",
+    "offline-first",
+    "no-cloud-upload",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

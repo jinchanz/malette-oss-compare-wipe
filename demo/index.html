@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>&lt;before-after-wipe&gt; — 60fps Zero-Reflow Wipe Slider &amp; Video Export</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d1017'/%3E%3Crect x='11' y='4' width='2' height='16' fill='%23f6c453'/%3E%3Cpolyline points='8,9 4,12 8,15' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='16,9 20,12 16,15' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = prefersLight ? 'light' : 'dark';
+    })();
+  </script>
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">&lt;before-after-wipe&gt;</span>
+        <span class="brand-meta">MIT · &lt;15 KB gz</span>
+      </div>
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme">
+        <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+        </svg>
+        <span id="theme-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <h1>Before / After Wipe &amp; Sweep Video Export</h1>
+      <p class="lead">Zero-reflow 60fps wipe, hold-to-peek, offscreen PNG split, and 3s MP4/WebM export — fully offline.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="stage-card" aria-label="Interactive before and after comparison stage">
+        <div class="status-strip">
+          <span id="status-pos">Split: 50%</span>
+          <span id="status-meta">4:5 · Hold stage to peek</span>
+        </div>
+
+        <div class="stage-frame">
+          <before-after-wipe
+            id="viewer"
+            position="50"
+            aspect="4:5"
+            before-label="Flat Raw"
+            after-label="Relit 3400K"
+            hold-to-peek
+            alt="Interactive before and after image comparison slider"
+          ></before-after-wipe>
+        </div>
+
+        <div class="scene-row" id="scene-buttons" role="group" aria-label="Offline sample pairs"></div>
+      </section>
+
+      <section class="controls-card" aria-label="Comparison and export controls">
+        <div class="control-block">
+          <div class="label-row">
+            <label for="pos-input">Split Position</label>
+            <output id="pos-out" for="pos-input">50%</output>
+          </div>
+          <input id="pos-input" class="fill-slider" type="range" min="0" max="100" step="1" value="50">
+        </div>
+
+        <div class="control-block">
+          <div class="label-row">
+            <span class="field-title">Aspect Ratio</span>
+            <span class="field-hint" id="export-dims-hint">1200 × 1500</span>
+          </div>
+          <div class="segmented" id="aspect-buttons" role="group" aria-label="Aspect ratio preset">
+            <button type="button" data-aspect="16:10" aria-pressed="false">16:10</button>
+            <button type="button" data-aspect="4:5" aria-pressed="true">4:5</button>
+            <button type="button" data-aspect="9:16" aria-pressed="false">9:16</button>
+            <button type="button" data-aspect="1:1" aria-pressed="false">1:1</button>
+          </div>
+        </div>
+
+        <div class="control-block utility-row">
+          <button type="button" id="peek-btn">Hold to Peek</button>
+          <button type="button" id="swap-btn">Swap A / B</button>
+        </div>
+
+        <div class="control-block upload-grid">
+          <label class="file-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Load Before</span>
+            <input id="upload-before" type="file" accept="image/*">
+          </label>
+          <label class="file-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Load After</span>
+            <input id="upload-after" type="file" accept="image/*">
+          </label>
+        </div>
+
+        <div class="control-block action-row">
+          <button type="button" id="export-png-btn" class="primary-btn">Export Split PNG</button>
+          <button type="button" id="record-video-btn">Record 3s Sweep</button>
+        </div>
+
+        <div class="video-card" id="video-card" hidden>
+          <div class="video-card-head">
+            <span id="video-meta">Sweep ready</span>
+            <div class="video-card-actions">
+              <button type="button" id="save-video-btn" class="pill-btn">Save Video</button>
+              <button type="button" id="dismiss-video-btn" class="pill-btn">Dismiss</button>
+            </div>
+          </div>
+          <video id="sweep-preview-video" controls playsinline loop muted></video>
+        </div>
+
+        <div class="control-block embed-block">
+          <div class="embed-head">
+            <span>HTML Embed</span>
+            <button type="button" id="copy-snippet" class="copy-pill">Copy</button>
+          </div>
+          <pre class="snippet-box" id="snippet"></pre>
+        </div>
+
+        <p class="export-note" id="export-note" role="status" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>MIT License · Zero-reflow 60fps wipe · Offscreen PNG &amp; MP4/WebM export · Offline</span>
+    <span class="footer-links">
+      <a href="https://malette.app/compare/" target="_blank" rel="noopener noreferrer">Online Compare Tool</a>
+      <a href="https://malette.app/relight/" target="_blank" rel="noopener noreferrer">&lt;relight-portrait&gt;</a>
+      <a href="https://malette.app/3d-photo/" target="_blank" rel="noopener noreferrer">&lt;depth-parallax-photo&gt;</a>
+      <a href="https://malette.app/lens-blur/" target="_blank" rel="noopener noreferrer">&lt;optical-lens-blur&gt;</a>
+      <a href="https://malette.app/exif-cleaner/" target="_blank" rel="noopener noreferrer">exif-cleaner</a>
+    </span>
+  </footer>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
